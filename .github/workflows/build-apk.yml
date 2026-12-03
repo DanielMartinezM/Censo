@@ -1,0 +1,56 @@
+name: Compilar APK Censo - Gestion de Energia
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build-android:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Clonar repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Configurar Java 17 (JDK)
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Instalar dependencias
+        run: npm install
+
+      - name: Construir JavaScript y bibliotecas locales (modo sin conexión)
+        run: npm run build
+
+      - name: Generar plataforma Android y sincronizar plugins y www
+        run: |
+          npx cap add android
+          npx cap sync android
+
+      - name: Configurar permisos de Camara, Biometria y Almacenamiento en AndroidManifest.xml
+        run: |
+          MANIFEST="android/app/src/main/AndroidManifest.xml"
+          sed -i 's/<application/<uses-permission android:name="android.permission.CAMERA" \/>\n    <uses-permission android:name="android.permission.USE_BIOMETRIC" \/>\n    <uses-permission android:name="android.permission.USE_FINGERPRINT" \/>\n    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" \/>\n    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="32" \/>\n    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" \/>\n    <application/' $MANIFEST
+
+      - name: Dar permisos de ejecucion a Gradle
+        run: chmod +x android/gradlew
+
+      - name: Compilar APK Debug listo para instalar
+        run: |
+          cd android
+          ./gradlew assembleDebug
+
+      - name: Subir APK como Artefacto descargable
+        uses: actions/upload-artifact@v4
+        with:
+          name: Censo-Gestion-Energia-APK
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 30
