@@ -1,0 +1,15 @@
+{
+  "appId": "com.censo.gestionenergia",
+  "appName": "Censo - Gestion de Energia",
+  "webDir": "www",
+  "bundledWebRuntime": false,
+  "android": {
+    "allowMixedContent": true,
+    "captureInput": true
+  },
+  "plugins": {
+    "Camera": {
+      "presentationStyle": "fullscreen"
+    }
+  }
+}

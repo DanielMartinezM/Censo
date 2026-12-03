@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#1B56DB" />
+  <title>Censo - Gestión de Energía</title>
+  <style>
+    :root {
+      --md-primary: #1B56DB;
+      --md-primary-dark: #103A9E;
+      --md-primary-container: #D8E2FF;
+      --md-on-primary: #FFFFFF;
+      --md-on-primary-container: #001849;
+      --md-secondary: #3F5AA9;
+      --md-secondary-container: #DCE3FF;
+      --md-on-secondary-container: #07194E;
+      --md-tertiary: #4B469E;
+      --md-tertiary-container: #E3DFFF;
+      --md-surface: #F4F7FC;
+      --md-surface-card: #FFFFFF;
+      --md-surface-sub: #F1F5FB;
+      --md-surface-variant: #E1E7F2;
+      --md-on-surface: #141B29;
+      --md-on-surface-variant: #444E63;
+      --md-outline: #737C91;
+      --md-outline-variant: #C4CCDE;
+      --md-error: #BA1A1A;
+      --md-error-container: #FFDAD6;
+      --md-warn: #9A5B00;
+      --md-warn-container: #FFE8C2;
+      --md-indigo-kpi: #3F5AA9;
+      --md-cobalt-kpi: #1B56DB;
+      --md-amber-kpi: #A65A00;
+      --md-slate-kpi: #1E3A6E;
+      --radius-xl: 22px;
+      --radius-lg: 18px;
+      --radius-md: 12px;
+      --shadow-card: 0 2px 8px rgba(16, 42, 92, 0.06), 0 1px 2px rgba(16, 42, 92, 0.04);
+      --ease-m3: cubic-bezier(0.2, 0, 0, 1);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; font-family: 'Segoe UI', Roboto, -apple-system, BlinkMacSystemFont, sans-serif; }
+    body { background-color: var(--md-surface); color: var(--md-on-surface); padding-top: env(safe-area-inset-top); padding-bottom: calc(82px + env(safe-area-inset-bottom)); min-height: 100vh; }
+
+    #setup-gate { position: fixed; inset: 0; z-index: 200; background: linear-gradient(160deg, #103A9E 0%, #1B56DB 55%, #3F5AA9 100%); display: none; align-items: center; justify-content: center; padding: 16px; overflow-y: auto; }
+    #setup-gate.active { display: flex; }
+
+    #app-lock-gate { position: fixed; inset: 0; z-index: 220; background: linear-gradient(160deg, #103A9E 0%, #1B56DB 55%, #3F5AA9 100%); display: none; align-items: center; justify-content: center; padding: 16px; overflow-y: auto; }
+    #app-lock-gate.active { display: flex; }
+    .setup-card { width: 100%; max-width: 440px; background: #FFFFFF; border-radius: var(--radius-xl); padding: 20px 18px; box-shadow: 0 16px 40px rgba(7, 25, 78, 0.32); }
+    .setup-brand { display: flex; align-items: center; gap: 11px; margin-bottom: 14px; }
+    .setup-brand-badge { width: 42px; height: 42px; border-radius: 13px; background: var(--md-primary-container); color: var(--md-primary-dark); display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: 800; flex-shrink: 0; }
+    .setup-card h2 { font-size: 1.06rem; font-weight: 800; color: var(--md-on-surface); }
+    .setup-card p.setup-sub { font-size: 0.78rem; color: var(--md-on-surface-variant); line-height: 1.4; margin-bottom: 14px; }
+
+    .bio-box { background: var(--md-surface-sub); border: 1px solid #D5DFEE; border-radius: 14px; padding: 10px 12px; margin-bottom: 13px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .bio-box-info { font-size: 0.75rem; line-height: 1.35; }
+    .bio-box-info strong { display: block; color: var(--md-on-surface); font-size: 0.79rem; }
+    .bio-box-info span { color: var(--md-on-surface-variant); }
+
+    .top-bar { background: linear-gradient(135deg, var(--md-primary-dark) 0%, var(--md-primary) 60%, var(--md-secondary) 100%); color: var(--md-on-primary); padding: 13px 16px 12px; position: sticky; top: 0; z-index: 40; box-shadow: 0 3px 12px rgba(16, 58, 158, 0.22); }
+    .top-bar-inner { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-icon { width: 36px; height: 36px; border-radius: 11px; background: rgba(255, 255, 255, 0.16); border: 1px solid rgba(255, 255, 255, 0.26); display: flex; align-items: center; justify-content: center; font-size: 18px; font-weight: 700; }
+    .brand h1 { font-size: 1.04rem; font-weight: 700; letter-spacing: 0.2px; }
+    .brand p { font-size: 0.7rem; opacity: 0.9; }
+    .top-actions { display: flex; align-items: center; gap: 6px; }
+    .badge-status { background: rgba(216, 226, 255, 0.2); border: 1px solid rgba(216, 226, 255, 0.45); color: #EEF3FF; font-size: 0.67rem; font-weight: 700; padding: 4px 9px; border-radius: 999px; white-space: nowrap; }
+    .btn-inspector-pill { background: rgba(255, 255, 255, 0.16); border: 1px solid rgba(255, 255, 255, 0.34); color: #FFFFFF; font-size: 0.68rem; font-weight: 700; padding: 4px 9px; border-radius: 999px; cursor: pointer; white-space: nowrap; }
+
+    .container { max-width: 780px; margin: 0 auto; padding: 12px 13px; }
+    .tab-panel { display: none !important; }
+    .tab-panel.active { display: block !important; animation: m3FadeIn 0.22s var(--ease-m3); }
+    .subpanel { display: none !important; }
+    .subpanel.active { display: block !important; animation: m3FadeIn 0.2s var(--ease-m3); }
+
+    @keyframes m3FadeIn {
+      from { opacity: 0; transform: translateY(5px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .subtabs-bar { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; background: var(--md-surface-card); padding: 5px; border-radius: var(--radius-xl); box-shadow: var(--shadow-card); margin-bottom: 12px; border: 1px solid var(--md-surface-variant); }
+    .subtabs-bar.two-cols { grid-template-columns: repeat(2, 1fr); }
+    .subtab-btn { position: relative; overflow: hidden; border: none; background: transparent; color: var(--md-on-surface-variant); padding: 7px 6px; border-radius: 15px; font-size: 0.74rem; font-weight: 600; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 3px; }
+    .subtab-btn .step-num { width: 20px; height: 20px; border-radius: 50%; background: var(--md-surface-variant); color: var(--md-on-surface-variant); display: flex; align-items: center; justify-content: center; font-size: 0.68rem; font-weight: 700; }
+    .subtab-btn.active { background: var(--md-primary-container); color: var(--md-on-primary-container); font-weight: 700; }
+    .subtab-btn.active .step-num { background: var(--md-primary); color: var(--md-on-primary); }
+
+    .card { background: var(--md-surface-card); border-radius: var(--radius-xl); padding: 14px 15px; box-shadow: var(--shadow-card); border: 1px solid #E4EAF4; margin-bottom: 12px; }
+    .card-title { font-size: 0.95rem; font-weight: 700; color: var(--md-on-surface); margin-bottom: 3px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .card-subtitle { font-size: 0.77rem; color: var(--md-on-surface-variant); margin-bottom: 12px; }
+
+    .inspector-banner { display: flex; align-items: center; justify-content: space-between; gap: 10px; background: #F4F7FC; border: 1px solid #D5DFEE; border-left: 3.5px solid var(--md-primary); border-radius: 13px; padding: 8px 11px; margin-bottom: 12px; font-size: 0.75rem; }
+    .inspector-banner-lines { line-height: 1.35; }
+    .inspector-banner-name { font-weight: 700; color: var(--md-on-surface); }
+    .inspector-banner-code { font-weight: 600; color: var(--md-primary-dark); font-variant-numeric: tabular-nums; }
+
+    .link-banner { display: flex; align-items: center; justify-content: space-between; gap: 8px; background: var(--md-secondary-container); border: 1px solid #BDC9EE; border-radius: 12px; padding: 8px 11px; margin-bottom: 11px; font-size: 0.74rem; color: var(--md-on-secondary-container); }
+    .link-banner strong { font-weight: 800; }
+
+    .form-group { margin-bottom: 11px; }
+    .field-label-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px; margin-bottom: 5px; }
+    label.field-label { display: block; font-size: 0.75rem; font-weight: 700; color: var(--md-on-surface-variant); letter-spacing: 0.15px; margin: 0; }
+    .field-counter { font-size: 0.69rem; font-weight: 700; color: var(--md-outline); font-variant-numeric: tabular-nums; }
+
+    .field-pod { background: #FFFFFF; border: 1px solid #E2E8F2; border-radius: 15px; padding: 5px; box-shadow: 0 2px 6px rgba(15, 35, 75, 0.045); }
+    .field-pod:focus-within { border-color: rgba(27, 86, 219, 0.45); box-shadow: 0 4px 12px rgba(27, 86, 219, 0.09); }
+    .field-pod.valid-pod { border-color: rgba(27, 86, 219, 0.65); }
+    .field-pod.invalid-pod { border-color: rgba(186, 26, 26, 0.65); background: #FFF9F9; }
+    .field-pod.disabled-pod { opacity: 0.62; background: #F4F6FA; }
+
+    .pod-inner { display: flex; align-items: center; gap: 7px; background: var(--md-surface-sub); border: 1px solid transparent; border-radius: 11px; padding: 0 10px; min-height: 40px; }
+    .pod-inner.top-align { align-items: flex-start; padding-top: 8px; padding-bottom: 8px; }
+    .field-pod:focus-within .pod-inner { background: #FFFFFF; border-color: var(--md-primary); box-shadow: 0 0 0 3px rgba(27, 86, 219, 0.12); }
+
+    .pod-icon { font-size: 0.86rem; color: var(--md-primary); flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; font-weight: 700; }
+    .pod-prefix-select { border: none; background: transparent; font-size: 0.78rem; font-weight: 700; color: var(--md-primary-dark); padding: 6px 2px; cursor: pointer; outline: none; border-right: 1px solid #D5DFEE; margin-right: 2px; width: auto; }
+    .pod-suffix { font-size: 0.73rem; font-weight: 700; color: var(--md-outline); flex-shrink: 0; user-select: none; }
+
+    .field-pod input[type="text"],
+    .field-pod input[type="number"],
+    .field-pod input[type="password"],
+    .field-pod select,
+    .field-pod textarea { width: 100%; border: none; background: transparent; padding: 8px 2px; font-size: 0.87rem; font-weight: 600; color: var(--md-on-surface); outline: none; box-shadow: none; }
+
+    .field-pod textarea { min-height: 80px; resize: vertical; line-height: 1.42; font-weight: 500; padding-top: 0; padding-bottom: 0; }
+    .field-pod input.mono-input { font-variant-numeric: tabular-nums; letter-spacing: 0.35px; }
+
+    .pod-stepper-btns { display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0; }
+    .pod-step-btn { width: 24px; height: 24px; border-radius: 50%; border: 1px solid #CBD5E8; background: #FFFFFF; color: var(--md-primary-dark); font-size: 0.9rem; font-weight: 700; line-height: 1; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+    .pod-step-btn:hover { background: var(--md-primary); color: #FFFFFF; border-color: var(--md-primary); }
+
+    .field-help { font-size: 0.69rem; color: var(--md-on-surface-variant); margin-top: 4px; padding-left: 2px; min-height: 14px; }
+    .field-help.error-text { color: var(--md-error); font-weight: 600; }
+
+    .toggle-pill { display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--md-outline-variant); background: var(--md-surface-sub); color: var(--md-on-surface-variant); font-size: 0.71rem; font-weight: 700; cursor: pointer; user-select: none; touch-action: manipulation; }
+    .toggle-pill.active { background: var(--md-primary-container); border-color: var(--md-primary); color: var(--md-on-primary-container); }
+
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+    .row-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+
+    .spec-strip { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; background: var(--md-surface-sub); border: 1px solid #DCE4F2; border-radius: 14px; padding: 8px; margin-bottom: 11px; }
+    .spec-pill { text-align: center; background: #FFFFFF; padding: 6px 4px; border-radius: 10px; border: 1px solid #E4EAF4; }
+    .spec-pill span { display: block; font-size: 0.63rem; color: var(--md-on-surface-variant); text-transform: uppercase; font-weight: 700; }
+    .spec-pill strong { font-size: 0.88rem; color: var(--md-primary-dark); font-variant-numeric: tabular-nums; }
+
+    .btn { position: relative; overflow: hidden; display: inline-flex; align-items: center; justify-content: center; gap: 5px; padding: 8px 13px; min-height: 38px; border-radius: 999px; font-size: 0.8rem; font-weight: 600; letter-spacing: 0.15px; border: 1px solid transparent; cursor: pointer; width: 100%; text-decoration: none; line-height: 1.15; touch-action: manipulation; }
+    .btn:active { transform: scale(0.975); }
+    .btn-primary { background: var(--md-primary); color: var(--md-on-primary); box-shadow: 0 2px 6px rgba(27, 86, 219, 0.2); }
+    .btn-primary:hover { background: var(--md-primary-dark); }
+    .btn-secondary { background: var(--md-secondary-container); color: var(--md-on-secondary-container); }
+    .btn-outline { background: #FFFFFF; border-color: var(--md-outline-variant); color: var(--md-on-surface); }
+    .btn-danger { background: var(--md-error); color: #FFFFFF; }
+    .btn-danger-soft { background: var(--md-error-container); color: var(--md-error); }
+    .btn-whatsapp { background: #1E4E8C; color: #FFFFFF; }
+    .btn-bio { background: #EBF1FF; border-color: #B4C8FA; color: var(--md-primary-dark); }
+    .btn-sm { padding: 5px 10px; min-height: 30px; font-size: 0.72rem; width: auto; }
+    .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 9px; }
+
+    .chip-group { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; margin-bottom: 10px; }
+    .chip { padding: 4px 10px; border-radius: 999px; border: 1px solid var(--md-outline-variant); background: var(--md-surface-sub); color: var(--md-on-surface-variant); font-size: 0.72rem; font-weight: 600; cursor: pointer; }
+    .chip.active { background: var(--md-primary); color: #FFFFFF; border-color: var(--md-primary); }
+
+    .table-wrap { overflow-x: auto; margin-top: 8px; border-radius: var(--radius-md); border: 1px solid #DCE4F2; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.76rem; }
+    th { background: #EBF0FA; color: var(--md-primary-dark); font-weight: 700; text-align: left; padding: 7px 6px; white-space: nowrap; }
+    td { padding: 7px 6px; border-top: 1px solid #EEF2F8; vertical-align: middle; }
+    .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .del-row-btn { background: var(--md-error-container); color: var(--md-error); border: none; width: 24px; height: 24px; border-radius: 50%; font-weight: 700; cursor: pointer; }
+
+    .kpi-grid-4 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 9px; }
+    .kpi-grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 11px; }
+    .kpi-card { position: relative; overflow: hidden; background: linear-gradient(180deg, #FFFFFF 0%, #F7FAFF 100%); border: 1px solid #D9E2F0; border-left: 3.5px solid var(--md-primary); border-radius: 13px; padding: 9px 11px; color: var(--md-on-surface); }
+    .kpi-card.kpi-kva { border-left-color: var(--md-indigo-kpi); }
+    .kpi-card.kpi-kw  { border-left-color: var(--md-cobalt-kpi); }
+    .kpi-card.kpi-w   { border-left-color: var(--md-slate-kpi); }
+    .kpi-card.kpi-kvar{ border-left-color: var(--md-amber-kpi); }
+    .kpi-card.kpi-kwh { border-left-color: var(--md-primary); }
+    .kpi-card.kpi-mes { border-left-color: var(--md-tertiary); }
+    .kpi-label { font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.45px; color: var(--md-on-surface-variant); font-weight: 700; }
+    .kpi-value { font-size: 1.2rem; font-weight: 800; margin: 2px 0 1px; font-variant-numeric: tabular-nums; color: var(--md-on-surface); }
+    .kpi-value .kpi-unit { font-size: 0.74rem; font-weight: 700; color: var(--md-on-surface-variant); margin-left: 2px; }
+
+    .feasibility-banner { background: var(--md-warn-container); border: 1px solid #F2C477; border-left: 4px solid var(--md-warn); border-radius: 13px; padding: 9px 12px; margin-bottom: 11px; color: #4A2B00; font-size: 0.77rem; line-height: 1.38; }
+    .feasibility-banner strong { display: block; font-size: 0.8rem; color: #7A4600; margin-bottom: 2px; }
+
+    .legend-box { background: var(--md-surface-sub); border: 1px solid #CED9EC; border-radius: var(--radius-lg); padding: 12px; margin-bottom: 12px; }
+    .legend-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 9px; padding-bottom: 7px; border-bottom: 1px solid #D9E2F0; gap: 8px; }
+    .legend-header h3 { font-size: 0.88rem; font-weight: 700; color: var(--md-primary-dark); }
+    .system-tag { background: var(--md-primary); color: #FFFFFF; font-size: 0.66rem; font-weight: 700; padding: 3px 8px; border-radius: 999px; white-space: nowrap; }
+    .legend-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .legend-item { background: #FFFFFF; padding: 8px 9px; border-radius: 10px; border: 1px solid #E1E7F2; }
+    .legend-item small { display: block; font-size: 0.65rem; color: var(--md-on-surface-variant); margin-bottom: 2px; }
+    .legend-item strong { font-size: 0.82rem; color: var(--md-on-surface); font-variant-numeric: tabular-nums; }
+    .legend-notes { margin-top: 9px; padding: 9px 10px; background: #FFFFFF; border-radius: 10px; border-left: 3.5px solid var(--md-primary); font-size: 0.76rem; color: var(--md-on-surface-variant); line-height: 1.42; }
+
+    .chart-panel { background: #FFFFFF; border: 1px solid #DCE4F2; border-radius: 14px; padding: 11px; margin-top: 10px; margin-bottom: 12px; }
+    .chart-title-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; font-size: 0.77rem; font-weight: 700; color: var(--md-on-surface); }
+    .chart-legend-inline { display: flex; align-items: center; gap: 10px; font-size: 0.68rem; font-weight: 600; color: var(--md-on-surface-variant); }
+    .dot-census { width: 9px; height: 9px; border-radius: 2px; background: #1B56DB; display: inline-block; margin-right: 4px; }
+    .dot-clamp { width: 9px; height: 9px; border-radius: 2px; background: #4B469E; display: inline-block; margin-right: 4px; }
+    .sim-badge { display: inline-block; padding: 2px 7px; border-radius: 999px; font-size: 0.67rem; font-weight: 700; }
+    .sim-high { background: var(--md-primary-container); color: var(--md-on-primary-container); }
+    .sim-mid { background: var(--md-warn-container); color: #7A4600; }
+    .sim-low { background: var(--md-error-container); color: var(--md-error); }
+
+    .evidence-block { background: #FFFFFF; border: 1px solid #DCE4F2; border-radius: 14px; padding: 11px; margin-bottom: 10px; }
+    .evidence-block.locked-block { background: #F4F6FA; border-style: dashed; opacity: 0.85; }
+    .evidence-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+    .evidence-header h4 { font-size: 0.84rem; font-weight: 700; color: var(--md-on-surface); }
+    .pill-status { font-size: 0.66rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: var(--md-primary-container); color: var(--md-on-primary-container); }
+    .pill-status.locked { background: var(--md-error-container); color: var(--md-error); }
+    .photo-preview-box { margin-top: 8px; border-radius: 10px; overflow: hidden; border: 1px solid #DCE4F2; background: #F8FAFD; }
+    .photo-preview-box img { width: 100%; max-height: 185px; object-fit: cover; display: block; }
+    .sheets-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 8px; }
+    .sheet-thumb { border: 1px solid #DCE4F2; border-radius: 10px; overflow: hidden; background: #F8FAFD; padding: 4px; text-align: center; }
+    .sheet-thumb img { width: 100%; height: 74px; object-fit: cover; border-radius: 7px; display: block; }
+    .sheet-thumb span { display: block; font-size: 0.65rem; font-weight: 700; color: var(--md-on-surface-variant); margin: 4px 0 3px; }
+
+    .alert-diag { margin-top: 9px; padding: 8px 10px; border-radius: 10px; font-size: 0.76rem; line-height: 1.38; }
+    .alert-ok { background: var(--md-primary-container); color: var(--md-on-primary-container); border-left: 3.5px solid var(--md-primary); }
+    .alert-warn { background: var(--md-warn-container); color: #4A2B00; border-left: 3.5px solid var(--md-warn); }
+
+    .admin-bar { display: flex; align-items: center; justify-content: space-between; background: var(--md-surface-sub); border: 1px solid #D3DCEB; padding: 8px 11px; border-radius: 13px; margin-bottom: 10px; gap: 8px; }
+    .admin-bar.unlocked { background: #FFF4F4; border-color: #F3C2C2; }
+    .admin-status { font-size: 0.76rem; font-weight: 700; color: var(--md-on-surface-variant); }
+    .admin-bar.unlocked .admin-status { color: var(--md-error); }
+
+    .list-item { background: #FFFFFF; border: 1px solid #E1E7F2; border-radius: 13px; padding: 10px 11px; margin-bottom: 8px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .list-item-info h4 { font-size: 0.85rem; color: var(--md-on-surface); margin-bottom: 2px; }
+    .list-item-meta { display: flex; flex-wrap: wrap; gap: 5px; font-size: 0.71rem; color: var(--md-on-surface-variant); }
+    .tag-v { padding: 2px 7px; border-radius: 6px; font-weight: 700; font-size: 0.67rem; }
+    .tag-110 { background: var(--md-primary-container); color: var(--md-on-primary-container); }
+    .tag-220 { background: var(--md-tertiary-container); color: #1D195C; }
+
+    .inspector-tag-box { margin-top: 6px; padding-top: 6px; border-top: 1px dashed #E2E8F2; font-size: 0.71rem; line-height: 1.32; color: var(--md-on-surface-variant); }
+    .inspector-tag-name { font-weight: 700; color: var(--md-on-surface); }
+    .inspector-tag-num { font-weight: 600; color: var(--md-primary-dark); font-variant-numeric: tabular-nums; }
+
+    .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; background: #FFFFFF; border-top: 1px solid #DCE4F2; display: grid; grid-template-columns: repeat(4, 1fr); padding: 5px 4px calc(5px + env(safe-area-inset-bottom)); z-index: 50; box-shadow: 0 -2px 10px rgba(16, 42, 92, 0.06); }
+    .nav-btn { border: none; background: transparent; color: var(--md-on-surface-variant); display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 4px 2px; border-radius: 12px; font-size: 0.68rem; font-weight: 600; cursor: pointer; }
+    .nav-btn .nav-icon { font-size: 1.05rem; padding: 2px 13px; border-radius: 999px; }
+    .nav-btn.active { color: var(--md-on-primary-container); font-weight: 700; }
+    .nav-btn.active .nav-icon { background: var(--md-primary-container); color: var(--md-primary-dark); }
+
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(9, 24, 58, 0.52); display: none; align-items: center; justify-content: center; padding: 16px; z-index: 120; }
+    .modal-backdrop.open { display: flex; }
+    .modal-card { background: #FFFFFF; border-radius: var(--radius-xl); padding: 18px; width: 100%; max-width: 390px; box-shadow: 0 12px 32px rgba(9, 24, 58, 0.25); }
+
+    .toast { position: fixed; bottom: 78px; left: 50%; transform: translateX(-50%) translateY(18px); background: #141B29; color: #FFFFFF; padding: 9px 15px; border-radius: 999px; font-size: 0.78rem; font-weight: 500; opacity: 0; pointer-events: none; transition: all 0.22s var(--ease-m3); z-index: 150; max-width: 92vw; text-align: center; }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    .empty-state { text-align: center; padding: 20px 12px; color: var(--md-on-surface-variant); font-size: 0.8rem; }
+  </style>
+</head>
+<body>
+  <!-- PANTALLA DE CONFIGURACIÓN INICIAL POR DISPOSITIVO / INSPECTOR -->
+  <div id="setup-gate">
+    <div class="setup-card">
+      <div class="setup-brand">
+        <div class="setup-brand-badge">&#9889;</div>
+        <div>
+          <h2>Configuración Inicial · Censo - Gestión de Energía</h2>
+          <div style="font-size:0.71rem; color:var(--md-primary-dark); font-weight:700;">Asocie este dispositivo al Inspector</div>
+        </div>
+      </div>
+      <p class="setup-sub">Ingrese el nombre y número de personal del inspector que utilizará este teléfono, establezca su PIN de 4 dígitos y vincule opcionalmente su huella digital.</p>
+
+      <div class="form-group">
+        <div class="field-label-row"><label class="field-label" for="setup-nombre">Nombre del Inspector *</label></div>
+        <div class="field-pod"><div class="pod-inner"><span class="pod-icon">&#128100;</span><input type="text" id="setup-nombre" placeholder="Ej. Nombre y Apellido del Inspector" /></div></div>
+        <div class="field-help" id="help-setup-nombre"></div>
+      </div>
+
+      <div class="form-group">
+        <div class="field-label-row"><label class="field-label" for="setup-personal">Número de Personal (6 dígitos) *</label><span class="field-counter" id="cnt-setup-personal">0 / 6</span></div>
+        <div class="field-pod" id="pod-setup-personal"><div class="pod-inner"><span class="pod-icon">#</span><input type="text" id="setup-personal" class="mono-input" maxlength="6" inputmode="numeric" placeholder="000000" oninput="handleSetupPersonalInput(this)" /></div></div>
+        <div class="field-help" id="help-setup-personal"></div>
+      </div>
+
+      <div class="form-group">
+        <div class="field-label-row"><label class="field-label" for="setup-pin">PIN de Seguridad / Administrador (4 dígitos) *</label><span class="field-counter" id="cnt-setup-pin">0 / 4</span></div>
+        <div class="field-pod" id="pod-setup-pin"><div class="pod-inner"><span class="pod-icon">&#128274;</span><input type="password" id="setup-pin" class="mono-input" maxlength="4" inputmode="numeric" placeholder="••••" oninput="handleSetupPinInput(this)" /></div></div>
+        <div class="field-help" id="help-setup-pin"></div>
+      </div>
+
+      <div class="bio-box">
+        <div class="bio-box-info">
+          <strong>&#128070; Desbloqueo con Huella Digital</strong>
+          <span id="setup-bio-status">Sincronizar con sensor biométrico del teléfono</span>
+        </div>
+        <button type="button" class="toggle-pill" id="btn-setup-bio" onclick="toggleSetupBiometric()">
+          <span id="setup-bio-icon">&#9744;</span>
+          <span id="setup-bio-btn-label">Activar</span>
+        </button>
+      </div>
+
+      <button type="button" class="btn btn-primary" onclick="saveInitialInspectorConfig()">Guardar Configuración e Iniciar &#10003;</button>
+    </div>
+  </div>
+
+  <!-- BLOQUEO DE SEGURIDAD: se muestra al iniciar y al volver desde segundo plano -->
+  <div id="app-lock-gate" role="dialog" aria-modal="true" aria-labelledby="lock-title">
+    <div class="setup-card">
+      <div class="setup-brand"><div class="setup-brand-badge">&#128274;</div><div><h2 id="lock-title">Aplicación bloqueada</h2><div style="font-size:0.71rem;color:var(--md-primary-dark);font-weight:700;">Censo - Gestión de Energía</div></div></div>
+      <p class="setup-sub" id="lock-inspector-label">Ingrese su PIN para continuar.</p>
+      <div class="form-group"><label class="field-label" for="app-lock-pin">PIN de seguridad (4 dígitos)</label><div class="field-pod"><div class="pod-inner"><input type="password" id="app-lock-pin" class="mono-input" maxlength="4" inputmode="numeric" autocomplete="off" placeholder="••••" /></div></div></div>
+      <button type="button" class="btn btn-primary" id="btn-unlock-pin" onclick="unlockApplicationWithPin()">Desbloquear aplicación</button>
+      <button type="button" class="btn btn-outline" id="btn-unlock-bio" style="margin-top:8px;display:none;" onclick="unlockApplicationWithBiometrics()">&#128070; Desbloquear con huella digital</button>
+      <p class="field-help" style="margin-top:10px;">Si la huella no está disponible, puede utilizar su PIN.</p>
+    </div>
+  </div>
+
+  <div class="top-bar">
+    <div class="top-bar-inner">
+      <div class="brand">
+        <div class="brand-icon">&#9889;</div>
+        <div>
+          <h1>Censo - Gestión de Energía</h1>
+          <p>Censo de Carga · Mediciones · Expedientes</p>
+        </div>
+      </div>
+      <div class="top-actions">
+        <button type="button" class="btn-inspector-pill" id="inspector-badge-btn" onclick="openInspectorModal()">Inspector</button>
+        <span class="badge-status" id="storage-badge">Local DB</span>
+      </div>
+    </div>
+  </div>
+
+  <main class="container">
+    <div class="inspector-banner" id="active-inspector-banner">
+      <div class="inspector-banner-lines">
+        <div class="inspector-banner-name" id="banner-inspector-name">Inspector sin configurar</div>
+        <div class="inspector-banner-code" id="banner-inspector-code">N.° de personal: ------</div>
+      </div>
+      <button type="button" class="btn btn-outline btn-sm" onclick="openInspectorModal()">Perfil / Huella</button>
+    </div>
+
+    <!-- TAB 1: CENSO DE CARGA -->
+    <section id="tab-censo" class="tab-panel active">
+      <div class="subtabs-bar">
+        <button type="button" class="subtab-btn active" id="subbtn-step1" onclick="goCensoStep(1)"><span class="step-num">1</span><span>Suscriptor</span></button>
+        <button type="button" class="subtab-btn" id="subbtn-step2" onclick="goCensoStep(2)"><span class="step-num">2</span><span>Cargas</span></button>
+        <button type="button" class="subtab-btn" id="subbtn-step3" onclick="goCensoStep(3)"><span class="step-num">3</span><span>Expediente</span></button>
+      </div>
+
+      <!-- PASO 1: SUSCRIPTOR -->
+      <div id="censo-step-1" class="subpanel active">
+        <div class="card">
+          <div class="card-title">Datos del Suscriptor / Establecimiento</div>
+          <p class="card-subtitle">Identifique el usuario, contrato o aviso. El censo por equipos y la pinza quedarán vinculados a este registro.</p>
+
+          <div id="step1-pinza-status" class="link-banner" style="display:none;"></div>
+
+          <div class="form-group">
+            <div class="field-label-row"><label class="field-label" for="censo-nombre">Nombre del Usuario / Razón Social *</label></div>
+            <div class="field-pod" id="pod-nombre"><div class="pod-inner"><span class="pod-icon">&#128100;</span><input type="text" id="censo-nombre" placeholder="Ej. Inversiones Orinoco C.A." oninput="syncTargetUserBanner()" /></div></div>
+            <div class="field-help" id="help-nombre"></div>
+          </div>
+
+          <div class="form-group">
+            <div class="field-label-row">
+              <label class="field-label" for="censo-contrato">Número de Contrato</label>
+              <button type="button" class="toggle-pill" id="btn-sin-contrato" onclick="toggleSinContrato()"><span id="sin-contrato-icon">&#9744;</span><span>Por contratación (Sin contrato)</span></button>
+            </div>
+            <div class="field-pod" id="pod-contrato">
+              <div class="pod-inner">
+                <select class="pod-prefix-select" id="censo-contrato-tipo" onchange="handleContratoTipoChange()">
+                  <option value="10000">10000xxxxxxx</option>
+                  <option value="K">Kxxxxxxxxxxxx.x</option>
+                </select>
+                <input type="text" id="censo-contrato" class="mono-input" maxlength="12" autocomplete="off" placeholder="100001234567" oninput="handleContratoInput(this)" />
+              </div>
+            </div>
+            <div class="field-help" id="help-contrato"></div>
+          </div>
+
+          <div class="form-group">
+            <div class="field-label-row">
+              <label class="field-label" for="censo-aviso">Número de aviso</label>
+              <div style="display:flex; align-items:center; gap:8px;">
+                <button type="button" class="toggle-pill" id="btn-sin-aviso" onclick="toggleSinAviso()"><span id="sin-aviso-icon">&#9744;</span><span>Sin aviso</span></button>
+                <span class="field-counter" id="cnt-aviso">0 / 12</span>
+              </div>
+            </div>
+            <div class="field-pod" id="pod-aviso"><div class="pod-inner"><span class="pod-icon">#</span><input type="text" id="censo-aviso" class="mono-input" maxlength="12" inputmode="numeric" autocomplete="off" placeholder="220000000000" oninput="handleAvisoInput(this)" /></div></div>
+            <div class="field-help" id="help-aviso"></div>
+          </div>
+
+          <div class="form-group">
+            <div class="field-label-row"><label class="field-label" for="censo-direccion">Dirección del Establecimiento / Inmueble *</label><span class="field-counter" id="cnt-direccion">0 / 240</span></div>
+            <div class="field-pod" id="pod-direccion"><div class="pod-inner top-align"><span class="pod-icon">&#128205;</span><textarea id="censo-direccion" maxlength="240" rows="3" placeholder="Ingrese dirección completa (Sector, calle, referencia)..." oninput="updateDireccionCounter()"></textarea></div></div>
+            <div class="field-help" id="help-direccion"></div>
+          </div>
+
+          <button type="button" class="btn btn-primary" id="btn-step1-next" onclick="validateStep1AndNext()">Continuar a Carga de Equipos &rarr;</button>
+        </div>
+      </div>
+
+      <!-- PASO 2: CARGAS -->
+      <div id="censo-step-2" class="subpanel">
+        <div class="card">
+          <div class="card-title"><span>Agregar Equipo al Censo</span><button type="button" class="btn btn-outline btn-sm" onclick="switchMainTab('tab-biblioteca'); goBibSubtab(2)">+ Nuevo en BD</button></div>
+          <div id="step2-pinza-status" class="link-banner"></div>
+          <div class="form-group">
+            <label class="field-label" for="censo-equipo-select">Seleccionar Equipo del Catálogo</label>
+            <div class="field-pod"><div class="pod-inner"><span class="pod-icon">&#128268;</span><select id="censo-equipo-select" onchange="updateSelectedEquipoPreview()"></select></div></div>
+          </div>
+          <div class="spec-strip">
+            <div class="spec-pill"><span>Potencia</span><strong id="prev-watts">0 W</strong></div>
+            <div class="spec-pill"><span>Tensión</span><strong id="prev-voltaje">110 V</strong></div>
+            <div class="spec-pill"><span>Factor Pot.</span><strong id="prev-fp">0.95</strong></div>
+          </div>
+          <div class="row-2">
+            <div class="form-group">
+              <label class="field-label" for="censo-cantidad">Cantidad</label>
+              <div class="field-pod"><div class="pod-inner"><input type="number" id="censo-cantidad" class="mono-input" value="1" min="1" step="1" /><span class="pod-suffix">und.</span><div class="pod-stepper-btns"><button type="button" class="pod-step-btn" onclick="adjustQty(-1)">-</button><button type="button" class="pod-step-btn" onclick="adjustQty(1)">+</button></div></div></div>
+            </div>
+            <div class="form-group">
+              <label class="field-label" for="censo-tiempo">Tiempo de Uso</label>
+              <div class="field-pod"><div class="pod-inner"><input type="number" id="censo-tiempo" class="mono-input" value="6" min="0.1" step="0.1" /><select class="pod-prefix-select" id="censo-unidad-tiempo" style="border-right:none; border-left:1px solid #D5DFEE; margin-right:0; padding-left:6px;"><option value="horas">h/día</option><option value="minutos">min/día</option></select></div></div>
+            </div>
+          </div>
+          <button type="button" class="btn btn-primary" onclick="addEquipoToCenso()">+ Añadir al Listado del Censo</button>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><span>Equipos Censados (<span id="count-items">0</span>)</span><span style="font-size:0.75rem; color:var(--md-primary); font-weight:700;" id="live-subtotal">0 W · 0.00 kVA · 0.00 kWh/d</span></div>
+          <div id="censo-items-container"><div class="empty-state">Aún no hay equipos agregados.</div></div>
+          <div class="btn-row">
+            <button type="button" class="btn btn-outline" onclick="goCensoStep(1)">&larr; Suscriptor</button>
+            <button type="button" class="btn btn-secondary" onclick="switchMainTab('tab-mediciones')">Medir Pinza &#9889;</button>
+          </div>
+          <div style="margin-top:8px;">
+            <button type="button" class="btn btn-primary" onclick="finalizarYGuardarCenso()">Generar Expediente y Comparativa &#10003;</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- PASO 3: EXPEDIENTE -->
+      <div id="censo-step-3" class="subpanel">
+        <div id="resultados-empty" class="card"><div class="empty-state">Complete los datos del suscriptor y agregue equipos para generar el expediente técnico.</div></div>
+        <div id="resultados-content" style="display:none;"></div>
+      </div>
+    </section>
+
+    <!-- TAB 2: MEDICIONES POR PINZA -->
+    <section id="tab-mediciones" class="tab-panel">
+      <div class="card">
+        <div class="card-title">Medición por Pinza Amperimétrica y Voltímetro</div>
+        <p class="card-subtitle">Calcule W, kW, kVA, kVAr y kWh/día en pinza y adjúntelos al usuario del censo para comparar en el expediente.</p>
+
+        <div class="link-banner" id="med-target-user-banner"></div>
+
+        <div class="form-group">
+          <div class="subtabs-bar" style="margin-bottom:0;">
+            <button type="button" class="subtab-btn active" id="sys-btn-1f" onclick="setMedicionSistema('1F')"><span class="step-num">1F</span><span>Monofásico</span></button>
+            <button type="button" class="subtab-btn" id="sys-btn-2f" onclick="setMedicionSistema('2F')"><span class="step-num">2F</span><span>Bifásico</span></button>
+            <button type="button" class="subtab-btn" id="sys-btn-3f" onclick="setMedicionSistema('3F')"><span class="step-num">3F</span><span>Trifásico</span></button>
+          </div>
+        </div>
+
+        <div class="row-2">
+          <div class="form-group">
+            <label class="field-label" for="med-voltaje">Tensión (V)</label>
+            <div class="field-pod"><div class="pod-inner"><input type="number" id="med-voltaje" class="mono-input" step="1" min="1" value="120" oninput="syncVoltajeKv('V')" /><span class="pod-suffix">V</span></div></div>
+          </div>
+          <div class="form-group">
+            <label class="field-label" for="med-kv">Tensión (kV)</label>
+            <div class="field-pod"><div class="pod-inner"><input type="number" id="med-kv" class="mono-input" step="0.001" min="0.001" value="0.120" oninput="syncVoltajeKv('KV')" /><span class="pod-suffix">kV</span></div></div>
+          </div>
+        </div>
+
+        <div class="row-2">
+          <div class="form-group">
+            <label class="field-label" for="med-fp">Factor de Potencia (cos &phi;)</label>
+            <div class="field-pod"><div class="pod-inner"><input type="number" id="med-fp" class="mono-input" step="0.01" min="0.50" max="1.00" value="0.90" /><span class="pod-suffix">FP</span></div></div>
+          </div>
+          <div class="form-group">
+            <div class="field-label-row">
+              <label class="field-label" for="med-horas">Operación Diaria</label>
+              <button type="button" class="toggle-pill" onclick="syncHorasFromCenso()">Sincronizar Censo</button>
+            </div>
+            <div class="field-pod"><div class="pod-inner"><input type="number" id="med-horas" class="mono-input" step="0.5" min="0.1" max="24" value="8" /><span class="pod-suffix">h/día</span></div></div>
+          </div>
+        </div>
+
+        <div class="row-2">
+          <div class="form-group"><label class="field-label" for="med-il1">Corriente Fase L1</label><div class="field-pod"><div class="pod-inner"><input type="number" id="med-il1" class="mono-input" step="0.1" min="0" placeholder="0.0" /><span class="pod-suffix">A</span></div></div></div>
+          <div class="form-group" id="wrap-il2" style="display:none;"><label class="field-label" for="med-il2">Corriente Fase L2</label><div class="field-pod"><div class="pod-inner"><input type="number" id="med-il2" class="mono-input" step="0.1" min="0" placeholder="0.0" /><span class="pod-suffix">A</span></div></div></div>
+          <div class="form-group" id="wrap-il3" style="display:none;"><label class="field-label" for="med-il3">Corriente Fase L3</label><div class="field-pod"><div class="pod-inner"><input type="number" id="med-il3" class="mono-input" step="0.1" min="0" placeholder="0.0" /><span class="pod-suffix">A</span></div></div></div>
+          <div class="form-group"><label class="field-label" for="med-in">Neutro Medido (Pinza)</label><div class="field-pod"><div class="pod-inner"><input type="number" id="med-in" class="mono-input" step="0.1" min="0" placeholder="0.0" /><span class="pod-suffix">A</span></div></div></div>
+        </div>
+
+        <div class="btn-row">
+          <button type="button" class="btn btn-outline" onclick="limpiarMediciones()">Limpiar</button>
+          <button type="button" class="btn btn-primary" onclick="calcularMedicionPinza()">Calcular Pinza &#9889;</button>
+        </div>
+      </div>
+
+      <div id="med-resultados-box" style="display:none;"></div>
+    </section>
+
+    <!-- TAB 3: EQUIPOS BD -->
+    <section id="tab-biblioteca" class="tab-panel">
+      <div class="subtabs-bar two-cols">
+        <button type="button" class="subtab-btn active" id="bib-subbtn-1" onclick="goBibSubtab(1)"><span class="step-num">1</span><span>Catálogo</span></button>
+        <button type="button" class="subtab-btn" id="bib-subbtn-2" onclick="goBibSubtab(2)"><span class="step-num">2</span><span>+ Nuevo Equipo</span></button>
+      </div>
+      <div id="bib-subpanel-1" class="subpanel active">
+        <div class="card">
+          <div class="card-title"><span>Catálogo de Equipos</span><span id="bib-total-badge" style="font-size:0.74rem; color:var(--md-primary);"></span></div>
+          <div class="form-group" style="margin-top:8px;">
+            <div class="field-pod"><div class="pod-inner"><span class="pod-icon">&#128269;</span><input type="text" id="bib-search" placeholder="Buscar equipo por nombre..." oninput="renderCatalog()" /></div></div>
+          </div>
+          <div class="chip-group" id="bib-chips">
+            <button type="button" class="chip active" onclick="filterCatalog('todos', this)">Todos</button>
+            <button type="button" class="chip" onclick="filterCatalog('110V', this)">110 V</button>
+            <button type="button" class="chip" onclick="filterCatalog('220V', this)">220 V</button>
+            <button type="button" class="chip" onclick="filterCatalog('motor', this)">Motores / A/A</button>
+            <button type="button" class="chip" onclick="filterCatalog('hogar', this)">Iluminación / Hogar</button>
+          </div>
+          <div id="bib-list-container"></div>
+        </div>
+      </div>
+      <div id="bib-subpanel-2" class="subpanel">
+        <div class="card">
+          <div class="card-title">Registrar Nuevo Equipo en BD</div>
+          <p class="card-subtitle">El equipo quedará disponible inmediatamente en el formulario de censo.</p>
+          <div class="form-group"><label class="field-label" for="new-eq-nombre">Nombre del Equipo *</label><div class="field-pod"><div class="pod-inner"><input type="text" id="new-eq-nombre" placeholder="Ej. Aire Acondicionado Split 18000 BTU" /></div></div></div>
+          <div class="row-3">
+            <div class="form-group"><label class="field-label" for="new-eq-watts">Potencia (W) *</label><div class="field-pod"><div class="pod-inner"><input type="number" id="new-eq-watts" class="mono-input" min="1" placeholder="1750" /></div></div></div>
+            <div class="form-group"><label class="field-label" for="new-eq-volt">Tensión (V)</label><div class="field-pod"><div class="pod-inner"><select id="new-eq-volt"><option value="110">110 V</option><option value="220">220 V</option></select></div></div></div>
+            <div class="form-group"><label class="field-label" for="new-eq-fp">F.P. (0.5-1.0)</label><div class="field-pod"><div class="pod-inner"><input type="number" id="new-eq-fp" class="mono-input" step="0.01" min="0.5" max="1" value="0.90" /></div></div></div>
+          </div>
+          <div class="form-group"><label class="field-label" for="new-eq-cat">Categoría</label><div class="field-pod"><div class="pod-inner"><select id="new-eq-cat"><option value="hogar">Iluminación / Hogar</option><option value="motor">Motores / A/A</option><option value="comercial">Comercial / Refrigeración</option></select></div></div></div>
+          <button type="button" class="btn btn-primary" onclick="addCatalogEquipment()">Guardar Equipo en Catálogo &#10003;</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: EXPEDIENTES -->
+    <section id="tab-historial" class="tab-panel">
+      <div class="card">
+        <div class="card-title"><span>Expedientes por Contrato y Usuario</span><span id="hist-count" style="font-size:0.75rem; color:var(--md-primary);">0 inspecciones</span></div>
+        <div class="admin-bar" id="admin-bar">
+          <span class="admin-status" id="admin-status-text">&#128274; Modo Lectura</span>
+          <div style="display:flex; gap:6px;"><button type="button" class="btn btn-outline btn-sm" id="btn-admin-toggle" onclick="toggleAdminMode()">Activar Admin</button></div>
+        </div>
+        <div class="btn-row" style="margin-bottom:10px;">
+          <button type="button" class="btn btn-outline btn-sm" onclick="exportBackupJSON()">&#128190; Crear respaldo</button>
+          <button type="button" class="btn btn-outline btn-sm" onclick="document.getElementById('backup-import-input').click()">&#128194; Restaurar respaldo</button>
+          <input type="file" id="backup-import-input" accept="application/json,.json" style="display:none" onchange="importBackupJSON(this)" />
+        </div>
+        <p class="field-help" style="margin-bottom:10px;">El respaldo incluye expedientes, mediciones, catálogo y evidencias fotográficas. Consérvelo en un lugar seguro.</p>
+        <div class="form-group">
+          <div class="field-pod"><div class="pod-inner"><span class="pod-icon">&#128269;</span><input type="text" id="hist-search" placeholder="Filtrar por contrato, aviso o titular..." oninput="renderExpedientes()" /></div></div>
+        </div>
+        <div id="hist-list-container"></div>
+      </div>
+    </section>
+  </main>
+
+  <nav class="bottom-nav">
+    <button type="button" class="nav-btn active" id="nav-tab-censo" onclick="switchMainTab('tab-censo')"><span class="nav-icon">&#128203;</span><span>Nuevo Censo</span></button>
+    <button type="button" class="nav-btn" id="nav-tab-mediciones" onclick="switchMainTab('tab-mediciones')"><span class="nav-icon">&#9889;</span><span>Mediciones</span></button>
+    <button type="button" class="nav-btn" id="nav-tab-biblioteca" onclick="switchMainTab('tab-biblioteca')"><span class="nav-icon">&#128268;</span><span>Equipos BD</span></button>
+    <button type="button" class="nav-btn" id="nav-tab-historial" onclick="switchMainTab('tab-historial')"><span class="nav-icon">&#128193;</span><span>Expedientes</span></button>
+  </nav>
+
+  <!-- MODAL ADMIN (CON PIN Y HUELLA DIGITAL) -->
+  <div id="admin-modal" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="card-title">Desbloquear Modo Administrador</div>
+      <p class="card-subtitle">Ingrese su PIN de 4 dígitos o use su huella digital sincronizada.</p>
+      <div class="form-group"><div class="field-pod"><div class="pod-inner"><span class="pod-icon">&#128274;</span><input type="password" id="admin-pin-input" class="mono-input" maxlength="4" inputmode="numeric" placeholder="••••" /></div></div></div>
+      <div id="admin-bio-unlock-wrap" style="margin-bottom:9px; display:none;">
+        <button type="button" class="btn btn-bio" onclick="unlockAdminWithBiometrics()">&#128070; Desbloquear con Huella Digital</button>
+      </div>
+      <div class="btn-row"><button type="button" class="btn btn-outline" onclick="closeAdminModal()">Cancelar</button><button type="button" class="btn btn-primary" onclick="confirmAdminPin()">Desbloquear con PIN</button></div>
+    </div>
+  </div>
+
+  <!-- MODAL INSPECTOR -->
+  <div id="inspector-modal" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="card-title">Perfil del Inspector</div>
+      <p class="card-subtitle">Configure los datos asociados a este teléfono para cada inspección y PDF.</p>
+      <div class="form-group"><label class="field-label" for="edit-insp-nombre">Nombre del Inspector</label><div class="field-pod"><div class="pod-inner"><input type="text" id="edit-insp-nombre" /></div></div></div>
+      <div class="form-group"><label class="field-label" for="edit-insp-personal">Número de Personal (6 dígitos)</label><div class="field-pod"><div class="pod-inner"><input type="text" id="edit-insp-personal" class="mono-input" maxlength="6" inputmode="numeric" /></div></div></div>
+      <div class="form-group"><label class="field-label" for="edit-insp-pin">PIN Administrador (4 dígitos)</label><div class="field-pod"><div class="pod-inner"><input type="password" id="edit-insp-pin" class="mono-input" maxlength="4" inputmode="numeric" /></div></div></div>
+      <div class="bio-box">
+        <div class="bio-box-info">
+          <strong>&#128070; Huella Digital</strong>
+          <span id="edit-bio-status">Desbloqueo biométrico</span>
+        </div>
+        <button type="button" class="toggle-pill" id="btn-edit-bio" onclick="toggleEditBiometric()">
+          <span id="edit-bio-icon">&#9744;</span>
+          <span id="edit-bio-btn-label">Activar</span>
+        </button>
+      </div>
+      <div class="btn-row"><button type="button" class="btn btn-outline" onclick="closeInspectorModal()">Cerrar</button><button type="button" class="btn btn-primary" onclick="saveUpdatedInspectorConfig()">Guardar</button></div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script src="./bundle.js"></script>
+
+</body>
+</html>
